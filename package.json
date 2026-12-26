@@ -10,7 +10,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "data": "node scripts/build-data.mjs",
-    "data:weather": "node scripts/build-weather.mjs"
+    "data:weather": "node scripts/build-weather.mjs",
+    "data:videos": "swift scripts/build-videos.swift"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

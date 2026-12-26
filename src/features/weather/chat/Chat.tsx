@@ -9,6 +9,15 @@ const GENERIC_ERROR = "Something went wrong. Please try again.";
 /** An error whose message was written for the visitor. */
 class ChatError extends Error {}
 
+function ChatIcon() {
+  return (
+    <svg className="chat-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+      <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" />
+    </svg>
+  );
+}
+
 type Props = { data: WeatherData; view: View; onView: (view: Partial<View>) => void; aiEnabled: boolean };
 
 /** Answers questions about the data and can change what the charts show. */
@@ -115,73 +124,93 @@ export default function Chat({ data, view, onView, aiEnabled }: Props) {
     if (question && !busy) void ask(question);
   }
 
+  const callout = (
+    <div className="card chat-callout">
+      <ChatIcon />
+      <div>
+        <h3>{aiEnabled ? "Ask the AI assistant" : "Ask the chat assistant"}</h3>
+        <p className="note">Ask about the weather and it answers here, and changes the charts to match.</p>
+      </div>
+      <button type="button" className="button button-chat" onClick={() => setOpen(true)}>
+        Open chat
+      </button>
+    </div>
+  );
+
   if (!open) {
     return (
-      <button ref={openRef} type="button" className="button button-primary chat-open" onClick={() => setOpen(true)}>
-        Ask about this data
-      </button>
+      <>
+        {callout}
+        <button ref={openRef} type="button" className="button button-chat chat-open" onClick={() => setOpen(true)}>
+          <ChatIcon />
+          Ask about this data
+        </button>
+      </>
     );
   }
 
   return (
-    <aside className="card chat" aria-label="Ask about this data" onKeyDown={(event) => event.key === "Escape" && close()}>
-      <div className="chart-toolbar">
-        <h3>{aiEnabled ? "Ask the AI assistant" : "Ask about this data"}</h3>
-        <button ref={closeRef} type="button" className="button" onClick={close}>
-          Close
-        </button>
-      </div>
+    <>
+      {callout}
+      <aside className="card chat" aria-label="Ask about this data" onKeyDown={(event) => event.key === "Escape" && close()}>
+        <div className="chart-toolbar">
+          <h3>{aiEnabled ? "Ask the AI assistant" : "Ask about this data"}</h3>
+          <button ref={closeRef} type="button" className="button" onClick={close}>
+            Close
+          </button>
+        </div>
 
-      <div ref={logRef} className="chat-log" role="log" aria-label="Conversation" aria-busy={busy} tabIndex={0}>
-        {messages.length === 0 && (
-          <p className="note">
-            {aiEnabled ? "Ask a question or tell me what to show, such as “Compare wind in Mumbai and Chennai in July”." : "Pick a question to start."}
+        <div ref={logRef} className="chat-log" role="log" aria-label="Conversation" aria-busy={busy} tabIndex={0}>
+          {messages.length === 0 && (
+            <p className="note">
+              {aiEnabled ? "Ask a question or tell me what to show, such as “Compare wind in Mumbai and Chennai in July”." : "Pick a question to start."}
+            </p>
+          )}
+          {messages.map(({ role, content }, i) => (
+            <p key={i} className={`chat-message ${role}`}>
+              {content}
+            </p>
+          ))}
+          {busy && messages.at(-1)?.role === "user" && <p className="chat-message assistant">Thinking…</p>}
+        </div>
+
+        <div className="chips">
+          {QUICK_QUESTIONS.map((item) => (
+            <button key={item.question} type="button" className="chip" disabled={busy} onClick={() => answerQuickly(item)}>
+              {item.question}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
           </p>
         )}
-        {messages.map(({ role, content }, i) => (
-          <p key={i} className={`chat-message ${role}`}>
-            {content}
-          </p>
-        ))}
-        {busy && messages.at(-1)?.role === "user" && <p className="chat-message assistant">Thinking…</p>}
-      </div>
 
-      <div className="chips">
-        {QUICK_QUESTIONS.map((item) => (
-          <button key={item.question} type="button" className="chip" disabled={busy} onClick={() => answerQuickly(item)}>
-            {item.question}
-          </button>
-        ))}
-      </div>
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {aiEnabled ? (
-        <>
-          <form className="chat-form" onSubmit={submit}>
-            <input
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              maxLength={MAX_QUESTION_LENGTH}
-              placeholder="Type a question"
-              aria-label="Your question"
-              autoComplete="off"
-            />
-            <button type="submit" className="button button-primary" disabled={busy || !input.trim()}>
-              Send
-            </button>
-          </form>
-          <p className="note">
-            Typed questions go to Anthropic&apos;s Claude, so don&apos;t share anything private. Its answers can be wrong.
-          </p>
-        </>
-      ) : (
-        <p className="note">These answers are worked out from the data, without AI. Typed questions aren&apos;t switched on yet.</p>
-      )}
-    </aside>
+        {aiEnabled ? (
+          <>
+            <form className="chat-form" onSubmit={submit}>
+              <input
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                maxLength={MAX_QUESTION_LENGTH}
+                placeholder="Type a question"
+                aria-label="Your question"
+                autoComplete="off"
+              />
+              <button type="submit" className="button button-primary" disabled={busy || !input.trim()}>
+                Send
+              </button>
+            </form>
+            <p className="note">
+              Typed questions go to Anthropic&apos;s Claude, so don&apos;t share anything private. Its answers can be wrong.
+            </p>
+          </>
+        ) : (
+          <p className="note">These answers are worked out from the data, without AI. Typed questions aren&apos;t switched on yet.</p>
+        )}
+      </aside>
+    </>
   );
 }

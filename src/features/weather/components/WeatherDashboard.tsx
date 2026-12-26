@@ -8,7 +8,7 @@ import Charts from "./Charts";
 import ViewControls from "./ViewControls";
 
 async function fetchWeather(): Promise<WeatherData> {
-  const response = await fetch("/data/weather.json");
+  const response = await fetch("/api/weather");
   if (!response.ok) throw new Error(`Weather data: ${response.status}`);
   return response.json();
 }
@@ -34,8 +34,8 @@ export default function WeatherDashboard({ aiEnabled }: { aiEnabled: boolean }) 
       </p>
       {data ? (
         <>
-          <Charts data={data} view={view} onRange={change} />
           <Chat data={data} view={view} onView={change} aiEnabled={aiEnabled} />
+          <Charts data={data} view={view} onRange={change} />
         </>
       ) : failed ? (
         <div className="card message" role="alert">

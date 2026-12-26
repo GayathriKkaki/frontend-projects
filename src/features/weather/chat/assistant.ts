@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
-import weather from "../../../../public/data/weather.json";
+import weather from "../data/weather.json";
 import { report } from "../lib/stats";
 import { CITIES, fromInputValue, MEASURE_KEYS, mergeView, toInputValue, type View, type WeatherData } from "../lib/weather";
 import type { ChatEvent, ChatMessage } from "./protocol";

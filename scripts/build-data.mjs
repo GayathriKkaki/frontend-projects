@@ -118,8 +118,7 @@ const mix = (await load(SOURCES.mix))
     return row;
   });
 
-mkdirSync("public/data", { recursive: true });
 mkdirSync("src/features/energy/data", { recursive: true });
-writeFileSync("public/data/plants.json", JSON.stringify(plants));
+writeFileSync("src/features/energy/data/plants.json", JSON.stringify(plants));
 writeFileSync("src/features/energy/data/mix.json", JSON.stringify(mix, null, 1));
 console.log(`${plants.length} plants, ${mix.length} years (${mix[0].year}-${mix.at(-1).year})`);

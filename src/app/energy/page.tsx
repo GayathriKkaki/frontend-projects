@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import ProjectHeader from "@/components/ProjectHeader";
 import Explorer from "@/features/energy/components/Explorer";
-import MixChart from "@/features/energy/components/MixChart";
+import MixSection from "@/features/energy/components/MixSection";
 import Providers from "@/features/energy/components/Providers";
-import mix from "@/features/energy/data/mix.json";
 
 export const metadata: Metadata = {
   title: "Energy Explorer",
@@ -22,8 +21,8 @@ export default function EnergyPage() {
       <main>
         <Providers>
           <Explorer />
+          <MixSection />
         </Providers>
-        <MixChart rows={mix} />
       </main>
 
       <footer className="site-footer">

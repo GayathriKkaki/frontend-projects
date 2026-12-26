@@ -11,6 +11,8 @@ export const findTopic = (id: string) => TOPICS.find((topic) => topic.id === id)
 /** Lets a visitor see the feedback without using a microphone. */
 export const SAMPLE = {
   seconds: 30,
+  /** Made up, as the sample has no sound. */
+  voice: { volume: -27, pauses: 0.18, longestPause: 1.4, pitchRange: 3.1 },
   transcript:
     "Hello, um, my name is Asha and I teach science at a school near the coast. I actually started out as a lab assistant, but I found that I enjoyed explaining the experiments more than running them. Uh, last year my class built a small weather station, and you know, now they check it every morning before lessons begin. That is the part I like best.",
 };

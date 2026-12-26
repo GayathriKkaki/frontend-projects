@@ -1,0 +1,27 @@
+{
+  "duration" : 24,
+  "qualities" : [
+    {
+      "bitrate" : 185904,
+      "codecs" : "avc1.4d0015,mp4a.40.2",
+      "height" : 240,
+      "segments" : 13,
+      "width" : 426
+    },
+    {
+      "bitrate" : 350224,
+      "codecs" : "avc1.4d001f,mp4a.40.2",
+      "height" : 480,
+      "segments" : 13,
+      "width" : 854
+    },
+    {
+      "bitrate" : 469072,
+      "codecs" : "avc1.4d001f,mp4a.40.2",
+      "height" : 720,
+      "segments" : 13,
+      "width" : 1280
+    }
+  ],
+  "segmentSeconds" : 2
+}

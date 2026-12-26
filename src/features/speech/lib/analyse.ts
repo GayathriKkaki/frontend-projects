@@ -48,6 +48,17 @@ export function analyse(transcript: string, seconds: number): Feedback | null {
   };
 }
 
+const FILLER_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}])(${[...FILLERS, ...Object.keys(VARIANTS)].map((word) => word.replace(" ", "[\\s,]+")).join("|")})(?![\\p{L}\\p{N}])`,
+  "giu",
+);
+
+/** Splits a transcript so its filler words can be highlighted. */
+export function markFillers(transcript: string) {
+  // Splitting on a group keeps what it matched, at every second place.
+  return transcript.split(FILLER_PATTERN).map((text, i) => ({ text, filler: i % 2 === 1 }));
+}
+
 export function formatDuration(seconds: number) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;

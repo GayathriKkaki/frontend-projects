@@ -1,19 +1,29 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDuration, PACE_RANGE } from "../lib/analyse";
+import { scoreTalk } from "../lib/score";
 import { findTopic } from "../lib/topics";
 import { useAppDispatch, useAppSelector } from "../store";
-import { attemptsCleared, type Attempt } from "../store/attemptsSlice";
+import { attemptsCleared, attemptsLoaded, type Attempt } from "../store/attemptsSlice";
+import ScoreReport from "./ScoreReport";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const fillerRate = ({ fillerCount, words }: Attempt) => Math.round((fillerCount / words) * 1000) / 10;
 
-type Row = { number: number; date: string; wpm: number; fillers: number };
+/** Talks saved before scores were added have no transcript to score. */
+const toTalk = ({ transcript, seconds, voice }: Attempt) => (transcript ? { transcript, seconds, voice: voice ?? null } : null);
+const getScore = (attempt: Attempt) => {
+  const talk = toTalk(attempt);
+  return (talk && scoreTalk(talk)?.overall) ?? null;
+};
+
+type Row = { number: number; date: string; wpm: number; fillers: number; score: number | null };
 
 function ProgressChart({ rows, dataKey, title, note, step, band }: {
   rows: Row[];
-  dataKey: "wpm" | "fillers";
+  dataKey: "wpm" | "fillers" | "score";
   title: string;
   note: string;
   /** The axis ends on a multiple of this, so its labels stay evenly spaced. */
@@ -71,21 +81,56 @@ function ProgressChart({ rows, dataKey, title, note, step, band }: {
 export default function Progress() {
   const dispatch = useAppDispatch();
   const attempts = useAppSelector((state) => state.attempts);
+  const [openAt, setOpenAt] = useState<number | null>(null);
+  const [samples, setSamples] = useState<"idle" | "loading" | "failed">("idle");
+  const opened = attempts.find(({ at }) => at === openAt);
+  const openedTalk = opened && toTalk(opened);
+
+  useEffect(() => {
+    if (openAt !== null) document.getElementById("saved-heading")?.focus();
+  }, [openAt]);
+
+  async function loadSamples() {
+    setSamples("loading");
+    try {
+      const response = await fetch("/api/speech/sample-talks");
+      if (!response.ok) throw new Error(`Sample talks: ${response.status}`);
+      dispatch(attemptsLoaded(await response.json()));
+      setSamples("idle");
+    } catch {
+      setSamples("failed");
+    }
+  }
+
   const rows = attempts.map((attempt, index) => ({
     number: index + 1,
     date: dateFormat.format(attempt.at),
     wpm: attempt.wpm,
     fillers: fillerRate(attempt),
+    score: getScore(attempt),
   }));
 
   return (
     <section aria-labelledby="progress-heading">
       <h2 id="progress-heading">Your progress</h2>
       {attempts.length === 0 ? (
-        <p className="note">Save a talk and it will appear here.</p>
+        <div className="actions">
+          <p className="note">Submit a talk and it will appear here.</p>
+          <button type="button" className="button" disabled={samples === "loading"} onClick={() => void loadSamples()}>
+            {samples === "loading" ? "Loading…" : "Fill with sample talks"}
+          </button>
+          {samples === "failed" && (
+            <p className="error" role="alert">
+              The sample talks didn&apos;t load. Try again.
+            </p>
+          )}
+        </div>
       ) : (
         <>
           <div className="progress-grid">
+            {rows.some(({ score }) => score !== null) && (
+              <ProgressChart rows={rows} dataKey="score" title="Overall score" note="By talk, out of 100." step={100} />
+            )}
             <ProgressChart
               rows={rows}
               dataKey="wpm"
@@ -109,9 +154,11 @@ export default function Progress() {
                   <tr>
                     <th scope="col">Date</th>
                     <th scope="col">Topic</th>
+                    <th scope="col" className="number">Score</th>
                     <th scope="col" className="number">Length</th>
                     <th scope="col" className="number">Words per minute</th>
                     <th scope="col" className="number">Filler words</th>
+                    <th scope="col">Details</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -119,15 +166,38 @@ export default function Progress() {
                     <tr key={attempt.at}>
                       <th scope="row">{dateFormat.format(attempt.at)}</th>
                       <td>{findTopic(attempt.topicId).title}</td>
+                      <td className="number">{getScore(attempt) ?? "–"}</td>
                       <td className="number">{formatDuration(attempt.seconds)}</td>
                       <td className="number">{attempt.wpm}</td>
                       <td className="number">{attempt.fillerCount}</td>
+                      <td>
+                        {attempt.transcript ? (
+                          <button type="button" className="button" onClick={() => setOpenAt(attempt.at)}>
+                            View<span className="visually-hidden"> transcript and scores from {dateFormat.format(attempt.at)}</span>
+                          </button>
+                        ) : (
+                          "–"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
+          {opened && openedTalk && (
+            <>
+              <div className="report-heading">
+                <h3 id="saved-heading" tabIndex={-1}>
+                  {findTopic(opened.topicId).title}, {dateFormat.format(opened.at)}
+                </h3>
+                <button type="button" className="button" onClick={() => setOpenAt(null)}>
+                  Close
+                </button>
+              </div>
+              <ScoreReport talk={openedTalk} />
+            </>
+          )}
           <div className="actions">
             <button
               type="button"

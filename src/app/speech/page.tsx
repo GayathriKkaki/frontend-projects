@@ -6,13 +6,13 @@ import Providers from "@/features/speech/components/Providers";
 
 export const metadata: Metadata = {
   title: "Speech Practice",
-  description: "Record a short talk, see your pace and filler words, and follow your progress over time.",
+  description: "Record a short talk on video or audio, then see its transcript and scores.",
 };
 
 export default function SpeechPage() {
   return (
     <>
-      <ProjectHeader title="Speech Practice" intro="Record a short talk and check your pace and filler words." />
+      <ProjectHeader title="Speech Practice" intro="Record a short talk, then see what you said and how you scored." />
       <main>
         <Providers>
           <Practice />
@@ -22,9 +22,9 @@ export default function SpeechPage() {
       <footer className="site-footer">
         <h2>Your privacy</h2>
         <p>
-          Recordings stay in this tab and are gone when you close it. Only the numbers from talks you save are kept, in
-          this browser. If you turn on &ldquo;Write down what I say&rdquo;, your browser may also send your voice to its
-          speech service.
+          Video and sound stay in this tab and are gone when you close it. The transcripts and scores of talks you submit
+          are kept in this browser until you delete them. While &ldquo;Write down what I say&rdquo; is on, your browser may
+          also send your voice to its speech service.
         </p>
       </footer>
     </>

@@ -19,14 +19,28 @@ const renderPage = () =>
 beforeEach(() => localStorage.clear());
 
 describe("Speech practice", () => {
-  it("gives feedback on the sample and updates it as the words change", async () => {
+  it("scores the sample, and again once its transcript is corrected", async () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Try a sample" }));
-    expect(screen.getByText("um (1), uh (1), actually (1), you know (1)")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save to progress" })).not.toBeInTheDocument();
+    for (const name of ["Verbal score", "Vocal score", "Transcript score"]) expect(screen.getByRole("region", { name })).toBeInTheDocument();
+    expect(screen.getAllByText(/^(um|uh|actually|you know)$/i, { selector: "mark" })).toHaveLength(4);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole("button", { name: "Correct the transcript" }));
     await userEvent.clear(screen.getByRole("textbox"));
-    expect(screen.getByText(/Add at least 10 words/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit for scoring" })).toBeDisabled();
+    await userEvent.type(screen.getByRole("textbox"), "I teach science because children ask the best questions of all.");
+    await userEvent.click(screen.getByRole("button", { name: "Submit for scoring" }));
+    expect(screen.getByText("Very few fillers.")).toBeInTheDocument();
+  });
+
+  it("opens the transcript and scores of a saved talk", async () => {
+    const transcript = "I went to the hills because, um, the view there is worth the climb.";
+    localStorage.setItem(KEY, JSON.stringify([attempt, { ...attempt, at: attempt.at + 1, transcript, voice: null }]));
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /^View/ }));
+    expect(screen.getByText("um", { selector: "mark" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Vocal score" })).toHaveTextContent("Pace only");
   });
 
   it("explains when the browser can't record", async () => {

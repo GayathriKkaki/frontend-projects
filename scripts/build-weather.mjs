@@ -42,5 +42,5 @@ for (const [city, [latitude, longitude]] of Object.entries(CITIES)) {
   }
 }
 
-writeFileSync("public/data/weather.json", JSON.stringify(output));
+writeFileSync("src/features/weather/data/weather.json", JSON.stringify(output));
 console.log("Saved", Object.keys(output).join(", "));

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { detectPitch, getLevel, summariseVoice, type Frame, type Voice } from "../lib/voice";
 
 export const MAX_SECONDS = 180;
 
-export type Recording = { url: string; seconds: number };
+export type Recording = { url: string; seconds: number; hasVideo: boolean; voice: Voice | null };
 type Status = "idle" | "starting" | "recording";
 
 function explain(error: unknown) {
@@ -14,7 +15,7 @@ function explain(error: unknown) {
 
 type Callbacks = { onStart: () => void; onStop: (recording: Recording) => void };
 
-/** Records the microphone. Attach meterRef to an element to show the live volume. */
+/** Records the microphone, and the camera when start is given its picture. Attach meterRef to an element to show the live volume. */
 export function useRecorder({ onStart, onStop }: Callbacks) {
   const [status, setStatus] = useState<Status>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -36,7 +37,7 @@ export function useRecorder({ onStart, onStop }: Callbacks) {
     };
   }, [stop]);
 
-  async function start() {
+  async function start(camera: MediaStream | null) {
     setError(null);
     setSeconds(0);
     setStatus("starting");
@@ -45,9 +46,11 @@ export function useRecorder({ onStart, onStop }: Callbacks) {
     let audio: AudioContext | undefined;
     let frame = 0;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let sampler: ReturnType<typeof setInterval> | undefined;
     const release = () => {
       cancelAnimationFrame(frame);
       clearInterval(timer);
+      clearInterval(sampler);
       stream?.getTracks().forEach((track) => track.stop());
       void audio?.close();
       setStatus("idle");
@@ -63,14 +66,21 @@ export function useRecorder({ onStart, onStop }: Callbacks) {
       // The reader may have left while the permission prompt was open.
       if (!mounted.current) return release();
 
-      const recorder = new MediaRecorder(stream);
+      const video = camera?.getVideoTracks() ?? [];
+      const recorder = new MediaRecorder(new MediaStream([...stream.getTracks(), ...video]));
       const chunks: Blob[] = [];
+      const frames: Frame[] = [];
       let startedAt = 0;
       recorder.ondataavailable = ({ data }) => chunks.push(data);
       recorder.onstop = () => {
         const elapsed = (performance.now() - startedAt) / 1000;
         release();
-        onStop({ url: URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })), seconds: elapsed });
+        onStop({
+          url: URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })),
+          seconds: elapsed,
+          hasVideo: video.length > 0,
+          voice: summariseVoice(frames),
+        });
       };
 
       audio = new AudioContext();
@@ -80,8 +90,7 @@ export function useRecorder({ onStart, onStop }: Callbacks) {
       // Drawn directly rather than through state, which would re-render 60 times a second.
       const drawLevel = () => {
         analyser.getFloatTimeDomainData(samples);
-        const volume = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
-        if (meterRef.current) meterRef.current.style.transform = `scaleX(${Math.min(1, volume * 5)})`;
+        if (meterRef.current) meterRef.current.style.transform = `scaleX(${Math.min(1, getLevel(samples) * 5)})`;
         frame = requestAnimationFrame(drawLevel);
       };
 
@@ -89,6 +98,12 @@ export function useRecorder({ onStart, onStop }: Callbacks) {
       startedAt = performance.now();
       recorderRef.current = recorder;
       drawLevel();
+      const { sampleRate } = audio;
+      sampler = setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const at = (performance.now() - startedAt) / 1000;
+        frames.push({ at, level: getLevel(samples), pitch: detectPitch(samples, sampleRate) });
+      }, 100);
       timer = setInterval(() => {
         const elapsed = (performance.now() - startedAt) / 1000;
         setSeconds(elapsed);

@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { Voice } from "../lib/voice";
 
 export type Attempt = {
   /** When it was saved, in milliseconds. Also identifies the attempt. */
@@ -8,6 +9,9 @@ export type Attempt = {
   words: number;
   wpm: number;
   fillerCount: number;
+  /** Missing from talks saved before scores were added. */
+  transcript?: string;
+  voice?: Voice | null;
 };
 
 export const MAX_ATTEMPTS = 50;
@@ -17,7 +21,9 @@ const attemptsSlice = createSlice({
   name: "attempts",
   initialState: [] as Attempt[],
   reducers: {
-    attemptSaved: (state, { payload }: PayloadAction<Attempt>) => [...state, payload].slice(-MAX_ATTEMPTS),
+    attemptSaved: (state, { payload }: PayloadAction<Attempt>) => 
+      // Submitting a corrected transcript replaces the earlier version of that talk.
+      [...state.filter(({ at }) => at !== payload.at), payload].slice(-MAX_ATTEMPTS),
     attemptsLoaded: (_state, { payload }: PayloadAction<Attempt[]>) => payload,
     attemptsCleared: () => [],
   },
