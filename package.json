@@ -1,0 +1,47 @@
+{
+  "name": "frontend-projects",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "data": "node scripts/build-data.mjs",
+    "data:weather": "node scripts/build-weather.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@apollo/client": "^4.3.12",
+    "@reduxjs/toolkit": "^2.17.0",
+    "chart.js": "^4.6.4",
+    "graphql": "^16.15.0",
+    "leaflet": "^1.9.4",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-chartjs-2": "^6.0.2",
+    "react-dom": "19.3.1",
+    "react-redux": "^9.3.3",
+    "recharts": "^3.11.3",
+    "rxjs": "^7.8.2",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/jest": "^30.0.0",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5"
+  }
+}
